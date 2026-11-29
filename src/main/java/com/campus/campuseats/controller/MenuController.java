@@ -32,4 +32,11 @@ public class MenuController {
             @PathVariable Long id, @Valid @RequestBody AvailabilityRequest req) {
         return ResponseEntity.ok(canteenService.setAvailability(id, req));
     }
+
+    /** Remove a dish from the menu. */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteMenuItem(@PathVariable Long id) {
+        canteenService.deleteMenuItem(id);
+        return ResponseEntity.noContent().build();
+    }
 }

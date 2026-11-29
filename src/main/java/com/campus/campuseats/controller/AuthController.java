@@ -31,4 +31,10 @@ public class AuthController {
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest req) {
         return ResponseEntity.ok(authService.login(req));
     }
+
+    /** Demo one-tap login. Resets the demo student wallet to ₹500 for a fresh demo session. */
+    @PostMapping("/demo-login")
+    public ResponseEntity<AuthResponse> demoLogin(@Valid @RequestBody LoginRequest req) {
+        return ResponseEntity.ok(authService.demoLogin(req));
+    }
 }

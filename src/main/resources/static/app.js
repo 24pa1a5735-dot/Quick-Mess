@@ -1,8 +1,8 @@
 /* QuickMess web UI — clean, calm, mobile-first frontend talking to Spring Boot REST API. */
 
 const API = '/api';
-let token = localStorage.getItem('ce_token') || null;
-let user = safeParseUser(localStorage.getItem('ce_user'));
+let token = sessionStorage.getItem('ce_token') || null;
+let user = safeParseUser(sessionStorage.getItem('ce_user'));
 let sessionEpoch = 0;
 
 let canteens = [];
@@ -11,6 +11,9 @@ let cart = {};              // menuItemId -> quantity
 let myOrders = [];
 let mySubs = [];
 let staffOrders = [];
+let walletBalance = 0;
+let pendingPayment = null;  // { mode: 'TOPUP' | 'ORDER', amount, ... }
+let selectedPayMethod = 'UPI';
 
 let categoryFilter = 'ALL';
 let staffFilter = 'ALL';
@@ -47,7 +50,9 @@ const FOOD_PHOTOS = {
   veg_biryani: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=600&q=80',
   chicken_biryani: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=600&q=80',
   dosa: 'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=600&q=80',
+  idli: 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=600&q=80',
   fried_rice: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=600&q=80',
+  noodles: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=600&q=80',
   manchuria: 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?auto=format&fit=crop&w=600&q=80',
   samosa: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=600&q=80',
   coffee: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=600&q=80',
@@ -56,6 +61,20 @@ const FOOD_PHOTOS = {
   burger: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=600&q=80',
   pizza: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=600&q=80',
   tea: 'https://images.unsplash.com/photo-1571934811356-5cc061b6821f?auto=format&fit=crop&w=600&q=80',
+  sandwich: 'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=600&q=80',
+  pasta: 'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=600&q=80',
+  fries: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=600&q=80',
+  momos: 'https://images.unsplash.com/photo-1534422298391-e4f8c172dddb?auto=format&fit=crop&w=600&q=80',
+  roll: 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?auto=format&fit=crop&w=600&q=80',
+  paratha: 'https://images.unsplash.com/photo-1606491956689-2ea866880c84?auto=format&fit=crop&w=600&q=80',
+  chicken_curry: 'https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=600&q=80',
+  egg: 'https://images.unsplash.com/photo-1510693206972-df098062cb71?auto=format&fit=crop&w=600&q=80',
+  juice: 'https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?auto=format&fit=crop&w=600&q=80',
+  milkshake: 'https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=600&q=80',
+  cake: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=600&q=80',
+  ice_cream: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=600&q=80',
+  salad: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=600&q=80',
+  pav_bhaji: 'https://images.unsplash.com/photo-1606491956689-2ea866880c84?auto=format&fit=crop&w=600&q=80',
   BEVERAGES: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=600&q=80',
   SNACKS: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=600&q=80',
   NON_VEG: 'https://images.unsplash.com/photo-1589302168068-964664d93dc0?auto=format&fit=crop&w=600&q=80',
@@ -69,22 +88,42 @@ function getFoodFallbackSvg(name) {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
-function getFoodImage(name, category) {
+function getFoodImage(name, category, imageUrl) {
+  if (imageUrl) return imageUrl;
   const n = (name || '').toLowerCase();
-  if (n.includes('chicken') && n.includes('biryani')) return FOOD_PHOTOS.chicken_biryani;
-  if (n.includes('biryani')) return FOOD_PHOTOS.veg_biryani;
-  if (n.includes('dosa') || n.includes('idli')) return FOOD_PHOTOS.dosa;
-  if (n.includes('fried rice') || n.includes('noodle')) return FOOD_PHOTOS.fried_rice;
-  if (n.includes('manchur') || n.includes('chilli')) return FOOD_PHOTOS.manchuria;
-  if (n.includes('samosa') || n.includes('pakora') || n.includes('puff')) return FOOD_PHOTOS.samosa;
-  if (n.includes('coffee') || n.includes('espresso') || n.includes('latte')) return FOOD_PHOTOS.coffee;
-  if (n.includes('tea') || n.includes('chai')) return FOOD_PHOTOS.tea;
-  if (n.includes('combo') || n.includes('thali') || n.includes('meal')) return FOOD_PHOTOS.combo;
-  if (n.includes('paneer') || n.includes('roll')) return FOOD_PHOTOS.paneer;
+  const match = menu.find(m => m.name && m.name.toLowerCase() === n);
+  if (match && match.imageUrl) return match.imageUrl;
+
+  if ((n.includes('chicken') || n.includes('mutton') || n.includes('egg')) && n.includes('biryani')) return FOOD_PHOTOS.chicken_biryani;
+  if (n.includes('biryani') || n.includes('pulao')) return FOOD_PHOTOS.veg_biryani;
+  if (n.includes('idli') || n.includes('vada')) return FOOD_PHOTOS.idli;
+  if (n.includes('dosa') || n.includes('uttapam')) return FOOD_PHOTOS.dosa;
+  if (n.includes('fried rice')) return FOOD_PHOTOS.fried_rice;
+  if (n.includes('noodle') || n.includes('maggi') || n.includes('hakka') || n.includes('chowmein')) return FOOD_PHOTOS.noodles;
+  if (n.includes('pasta') || n.includes('macaroni') || n.includes('spaghetti')) return FOOD_PHOTOS.pasta;
+  if (n.includes('sandwich') || n.includes('toast') || n.includes('sub')) return FOOD_PHOTOS.sandwich;
   if (n.includes('burger')) return FOOD_PHOTOS.burger;
   if (n.includes('pizza')) return FOOD_PHOTOS.pizza;
+  if (n.includes('momo') || n.includes('dumpling')) return FOOD_PHOTOS.momos;
+  if (n.includes('fries') || n.includes('french') || n.includes('wedges')) return FOOD_PHOTOS.fries;
+  if (n.includes('roll') || n.includes('wrap') || n.includes('frankie') || n.includes('shawarma')) return FOOD_PHOTOS.roll;
+  if (n.includes('manchur') || n.includes('chilli') || n.includes('gobi')) return FOOD_PHOTOS.manchuria;
+  if (n.includes('samosa') || n.includes('pakora') || n.includes('puff') || n.includes('kachori') || n.includes('cutlet')) return FOOD_PHOTOS.samosa;
+  if (n.includes('paratha') || n.includes('roti') || n.includes('naan') || n.includes('chapati') || n.includes('chole') || n.includes('bhature') || n.includes('puri')) return FOOD_PHOTOS.paratha;
+  if (n.includes('pav bhaji') || n.includes('vada pav')) return FOOD_PHOTOS.pav_bhaji;
+  if (n.includes('paneer')) return FOOD_PHOTOS.paneer;
+  if (n.includes('omelette') || n.includes('egg')) return FOOD_PHOTOS.egg;
+  if (n.includes('chicken') || n.includes('tikka') || n.includes('kebab') || n.includes('curry')) return FOOD_PHOTOS.chicken_curry;
+  if (n.includes('salad')) return FOOD_PHOTOS.salad;
+  if (n.includes('coffee') || n.includes('espresso') || n.includes('latte') || n.includes('cappuccino')) return FOOD_PHOTOS.coffee;
+  if (n.includes('tea') || n.includes('chai')) return FOOD_PHOTOS.tea;
+  if (n.includes('shake') || n.includes('lassi') || n.includes('smoothie') || n.includes('cold coffee')) return FOOD_PHOTOS.milkshake;
+  if (n.includes('juice') || n.includes('lemon') || n.includes('nimbu') || n.includes('soda') || n.includes('cola')) return FOOD_PHOTOS.juice;
+  if (n.includes('ice cream') || n.includes('sundae') || n.includes('kulfi')) return FOOD_PHOTOS.ice_cream;
+  if (n.includes('cake') || n.includes('pastry') || n.includes('brownie') || n.includes('gulab') || n.includes('sweet')) return FOOD_PHOTOS.cake;
+  if (n.includes('combo') || n.includes('thali') || n.includes('meal') || n.includes('rice')) return FOOD_PHOTOS.combo;
+
   if (category && FOOD_PHOTOS[category]) return FOOD_PHOTOS[category];
-  const match = menu.find(m => m.name && m.name.toLowerCase() === n);
   if (match && FOOD_PHOTOS[match.category]) return FOOD_PHOTOS[match.category];
   return FOOD_PHOTOS.VEG;
 }
@@ -203,8 +242,10 @@ function clearStoredSession() {
   myOrders = [];
   mySubs = [];
   staffOrders = [];
-  localStorage.removeItem('ce_token');
-  localStorage.removeItem('ce_user');
+  walletBalance = 0;
+  pendingPayment = null;
+  sessionStorage.removeItem('ce_token');
+  sessionStorage.removeItem('ce_user');
 }
 
 function afterLogin(auth) {
@@ -217,8 +258,9 @@ function afterLogin(auth) {
     role: auth.role
   };
   cart = {};
-  localStorage.setItem('ce_token', token);
-  localStorage.setItem('ce_user', JSON.stringify(user));
+  pendingPayment = null;
+  sessionStorage.setItem('ce_token', token);
+  sessionStorage.setItem('ce_user', JSON.stringify(user));
   routeByRole();
 }
 
@@ -271,7 +313,7 @@ async function doRegister(e) {
 
 async function demoLogin(email) {
   try {
-    const auth = await api('/auth/login', {
+    const auth = await api('/auth/demo-login', {
       method: 'POST',
       body: JSON.stringify({ email, password: 'password123' })
     });
@@ -307,6 +349,7 @@ function logout(silent) {
   clearStoredSession();
   $('txList').classList.add('hidden');
   $('topupPanel').classList.add('hidden');
+  $('paymentSection').classList.add('hidden');
   showScreen('auth');
   if (!silent) toast('Logged out.');
 }
@@ -463,29 +506,7 @@ async function placeOrder() {
   }));
   if (!items.length) return toast('Your cart is empty.', 'error');
 
-  const btn = $('placeOrderBtn');
-  btn.disabled = true;
-  try {
-    const order = await api('/orders', {
-      method: 'POST',
-      body: JSON.stringify({
-        canteenId: Number($('canteenSelect').value),
-        pickupSlot: $('pickupSlot').value,
-        useMealCredit: $('useMealCredit').checked,
-        items
-      })
-    });
-    cart = {};
-    $('useMealCredit').checked = false;
-    renderMenu();
-    toast(`Order placed! Token #${order.tokenNumber} · ${inr(order.totalAmount)}`, 'ok');
-    await Promise.all([loadWallet(), loadMyOrders(), loadMySubs()]);
-    showStudentTab('orders');
-  } catch (err) {
-    if (!err.isStale) toast(err.message, 'error');
-  } finally {
-    btn.disabled = false;
-  }
+  openOrderPayment(items);
 }
 
 /* ---------- student: orders, wallet, passes ---------- */
@@ -574,50 +595,205 @@ async function rateOrder(id, stars) {
 
 async function loadWallet() {
   const w = await api('/wallet');
-  $('walletBalance').textContent = inr(w.balance);
+  walletBalance = Number(w.balance || 0);
+  $('walletBalance').textContent = inr(walletBalance);
 }
 
 function toggleTopupPanel() {
   $('topupPanel').classList.toggle('hidden');
 }
 
-async function quickTopup(amount) {
-  try {
-    const w = await api('/wallet/topup', {
-      method: 'POST',
-      body: JSON.stringify({ amount, upiId: 'student@okhdfc' })
-    });
-    $('walletBalance').textContent = inr(w.balance);
-    toast('Added ' + inr(amount) + ' to wallet (mock UPI)', 'ok');
-    if (!$('txList').classList.contains('hidden')) {
-      $('txList').classList.add('hidden');
-      await toggleTx();
+function quickTopup(amount) {
+  openWalletPayment(amount);
+}
+
+function openCustomTopupPayment() {
+  const amount = Number($('topupAmount').value);
+  if (!amount || amount < 1) return toast('Enter an amount of at least ₹1.', 'error');
+  $('topupPanel').classList.add('hidden');
+  openWalletPayment(amount);
+}
+
+function openWalletPayment(amount) {
+  pendingPayment = { mode: 'TOPUP', amount: Number(amount) };
+  $('paymentTitle').textContent = 'Add Money to Wallet';
+  $('paymentSummary').innerHTML = `
+    <div class="pay-sum-row"><span>Action</span><b>Wallet Top-up</b></div>
+    <div class="pay-sum-row"><span>Current wallet balance</span><span>${inr(walletBalance)}</span></div>
+    <div class="pay-sum-row pay-sum-total"><span>Amount to pay</span><span>${inr(amount)}</span></div>`;
+
+  $('payTabWallet').classList.add('hidden');
+  $('payTabUpi').classList.remove('hidden');
+  $('payTabCard').classList.remove('hidden');
+  $('payTabNet').classList.remove('hidden');
+
+  selectPaymentMethod('UPI');
+  $('paymentSection').classList.remove('hidden');
+  $('paymentSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function openOrderPayment(items) {
+  let subtotal = 0;
+  let itemCount = 0;
+  items.forEach(i => {
+    const m = menu.find(x => Number(x.id) === Number(i.menuItemId));
+    if (m) {
+      subtotal += Number(m.price) * i.quantity;
+      itemCount += i.quantity;
     }
-  } catch (err) {
-    if (!err.isStale) toast(err.message, 'error');
+  });
+  const fee = subtotal * 0.10;
+  const grandTotal = subtotal + fee;
+  const useMealCredit = $('useMealCredit').checked;
+  const pickupSlot = $('pickupSlot').value;
+  const canteenId = Number($('canteenSelect').value);
+
+  pendingPayment = {
+    mode: 'ORDER',
+    amount: grandTotal,
+    subtotal,
+    fee,
+    canteenId,
+    pickupSlot,
+    useMealCredit,
+    items
+  };
+
+  $('paymentTitle').textContent = 'Order Payment';
+  $('paymentSummary').innerHTML = `
+    <div class="pay-sum-row"><span>Items (${itemCount})</span><span>${inr(subtotal)}</span></div>
+    <div class="pay-sum-row"><span>Platform fee (10%)</span><span>${inr(fee)}</span></div>
+    <div class="pay-sum-row"><span>Pickup slot</span><span>${esc(pickupSlot)}</span></div>
+    <div class="pay-sum-row pay-sum-total"><span>${useMealCredit ? 'Pay with Meal Pass' : 'Total to pay'}</span><span>${useMealCredit ? '1 Meal Credit' : inr(grandTotal)}</span></div>`;
+
+  if (useMealCredit) {
+    $('payTabWallet').classList.remove('hidden');
+    $('payTabUpi').classList.add('hidden');
+    $('payTabCard').classList.add('hidden');
+    $('payTabNet').classList.add('hidden');
+    $('payTabWallet').querySelector('span').textContent = 'Meal Pass Credit';
+    $('payWalletBalHint').textContent = '1 credit will be used';
+    $('payWalletNote').textContent = 'Your order will be paid using 1 meal credit from your active meal pass.';
+    selectPaymentMethod('WALLET');
+  } else {
+    $('payTabWallet').classList.remove('hidden');
+    $('payTabUpi').classList.remove('hidden');
+    $('payTabCard').classList.remove('hidden');
+    $('payTabNet').classList.remove('hidden');
+    $('payTabWallet').querySelector('span').textContent = 'QuickMess Wallet';
+    $('payWalletBalHint').textContent = 'Balance: ' + inr(walletBalance);
+    $('payWalletNote').textContent = walletBalance >= grandTotal
+      ? `Sufficient balance (${inr(walletBalance)} available).`
+      : `Low balance (${inr(walletBalance)} available). Select UPI, Card, or Net Banking to pay directly.`;
+    selectPaymentMethod(walletBalance >= grandTotal ? 'WALLET' : 'UPI');
+  }
+
+  $('paymentSection').classList.remove('hidden');
+  $('paymentSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function selectPaymentMethod(method) {
+  selectedPayMethod = method;
+  const map = {
+    WALLET: 'payTabWallet',
+    UPI: 'payTabUpi',
+    CARD: 'payTabCard',
+    NETBANKING: 'payTabNet'
+  };
+  Object.entries(map).forEach(([k, id]) => {
+    $(id).classList.toggle('active', k === method);
+  });
+  $('payFormWallet').classList.toggle('hidden', method !== 'WALLET');
+  $('payFormUpi').classList.toggle('hidden', method !== 'UPI');
+  $('payFormCard').classList.toggle('hidden', method !== 'CARD');
+  $('payFormNet').classList.toggle('hidden', method !== 'NETBANKING');
+
+  if (pendingPayment) {
+    const btn = $('confirmPaymentBtn');
+    if (pendingPayment.mode === 'TOPUP') {
+      btn.textContent = `Pay ${inr(pendingPayment.amount)} & Add to Wallet`;
+    } else if (pendingPayment.useMealCredit) {
+      btn.textContent = 'Confirm Order with Meal Credit';
+    } else {
+      btn.textContent = `Pay ${inr(pendingPayment.amount)} & Place Order`;
+    }
   }
 }
 
-async function topup() {
-  const amount = Number($('topupAmount').value);
-  if (!amount || amount < 1) return toast('Enter an amount of at least ₹1.', 'error');
+function closePaymentSection() {
+  pendingPayment = null;
+  $('paymentSection').classList.add('hidden');
+}
+
+function getPaymentReference() {
+  if (selectedPayMethod === 'UPI') {
+    return ($('payUpiId').value || '').trim() || 'student@okhdfc';
+  }
+  if (selectedPayMethod === 'CARD') {
+    const num = ($('payCardNum').value || '').replace(/\s+/g, '');
+    const last4 = num.slice(-4) || '4242';
+    return 'Card **** ' + last4;
+  }
+  if (selectedPayMethod === 'NETBANKING') {
+    return 'NetBanking (' + ($('payBankSelect').value || 'SBI') + ')';
+  }
+  return 'QuickMess Wallet';
+}
+
+async function confirmPayment() {
+  if (!pendingPayment) return;
+  const btn = $('confirmPaymentBtn');
+  btn.disabled = true;
   try {
-    const w = await api('/wallet/topup', {
+    if (pendingPayment.mode === 'TOPUP') {
+      const ref = getPaymentReference();
+      const w = await api('/wallet/topup', {
+        method: 'POST',
+        body: JSON.stringify({ amount: pendingPayment.amount, upiId: ref })
+      });
+      walletBalance = Number(w.balance || 0);
+      $('walletBalance').textContent = inr(walletBalance);
+      $('topupAmount').value = '';
+      toast(`Added ${inr(pendingPayment.amount)} to wallet (${ref})`, 'ok');
+      closePaymentSection();
+      if (!$('txList').classList.contains('hidden')) {
+        $('txList').classList.add('hidden');
+        await toggleTx();
+      }
+      return;
+    }
+
+    // ORDER mode
+    if (!pendingPayment.useMealCredit && selectedPayMethod !== 'WALLET') {
+      const ref = getPaymentReference();
+      const w = await api('/wallet/topup', {
+        method: 'POST',
+        body: JSON.stringify({ amount: pendingPayment.amount, upiId: ref })
+      });
+      walletBalance = Number(w.balance || 0);
+      $('walletBalance').textContent = inr(walletBalance);
+    }
+
+    const order = await api('/orders', {
       method: 'POST',
       body: JSON.stringify({
-        amount,
-        upiId: $('topupUpi').value.trim() || 'student@okhdfc'
+        canteenId: pendingPayment.canteenId,
+        pickupSlot: pendingPayment.pickupSlot,
+        useMealCredit: pendingPayment.useMealCredit,
+        items: pendingPayment.items
       })
     });
-    $('walletBalance').textContent = inr(w.balance);
-    $('topupAmount').value = '';
-    toast('Wallet topped up — new balance ' + inr(w.balance) + ' (mock UPI)', 'ok');
-    if (!$('txList').classList.contains('hidden')) {
-      $('txList').classList.add('hidden');
-      await toggleTx();
-    }
+    cart = {};
+    $('useMealCredit').checked = false;
+    closePaymentSection();
+    renderMenu();
+    toast(`Order placed! Token #${order.tokenNumber} · ${inr(order.totalAmount)}`, 'ok');
+    await Promise.all([loadWallet(), loadMyOrders(), loadMySubs()]);
+    showStudentTab('orders');
   } catch (err) {
     if (!err.isStale) toast(err.message, 'error');
+  } finally {
+    btn.disabled = false;
   }
 }
 
@@ -707,9 +883,12 @@ async function loadStaff() {
         </div>
         <div class="price-row">
           <span class="price">${inr(m.price)}</span>
-          <button class="btn btn-small ${m.available ? 'btn-ghost' : 'btn-primary'}" type="button" onclick="toggleAvail(${m.id}, ${!m.available})">
-            ${m.available ? 'Mark sold out' : 'Back in stock'}
-          </button>
+          <div class="staff-actions">
+            <button class="btn btn-small ${m.available ? 'btn-ghost' : 'btn-primary'}" type="button" onclick="toggleAvail(${m.id}, ${!m.available})">
+              ${m.available ? 'Mark sold out' : 'Back in stock'}
+            </button>
+            <button class="btn btn-danger-ghost btn-small" type="button" onclick="deleteDish(${m.id})">Remove</button>
+          </div>
         </div>
       </div>`).join('');
   } catch (err) {
@@ -792,13 +971,28 @@ async function addDish() {
         description: '',
         price,
         category: $('newDishCategory').value,
-        prepTimeMinutes: Number($('newDishPrep').value) || 10
+        prepTimeMinutes: Number($('newDishPrep').value) || 10,
+        imageUrl: ($('newDishImage').value || '').trim() || null
       })
     });
     $('newDishName').value = '';
     $('newDishPrice').value = '';
     $('newDishPrep').value = '';
+    $('newDishImage').value = '';
     toast('Dish added to the menu!', 'ok');
+    await loadStaff();
+  } catch (err) {
+    if (!err.isStale) toast(err.message, 'error');
+  }
+}
+
+async function deleteDish(id) {
+  const item = menu.find(x => x.id === id);
+  const name = item ? item.name : 'this dish';
+  if (!confirm(`Remove "${name}" from the menu?`)) return;
+  try {
+    await api('/menu/' + id, { method: 'DELETE' });
+    toast(`Removed "${name}" from the menu.`, 'ok');
     await loadStaff();
   } catch (err) {
     if (!err.isStale) toast(err.message, 'error');

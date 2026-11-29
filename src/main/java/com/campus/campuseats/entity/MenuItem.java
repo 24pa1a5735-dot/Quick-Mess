@@ -47,4 +47,10 @@ public class MenuItem {
 
     /** Rough time (in minutes) the kitchen needs for this item. */
     private int prepTimeMinutes;
+
+    /** Optional custom image URL provided by staff. */
+    private String imageUrl;
+
+    /** Soft-delete flag so removing a dish preserves historical order receipts. */
+    private boolean deleted = false;
 }

@@ -92,7 +92,7 @@ public class OrderService {
             if (!menuItem.getCanteen().getId().equals(canteen.getId())) {
                 throw new ApiException("All items must belong to the same canteen");
             }
-            if (!menuItem.isAvailable()) {
+            if (menuItem.isDeleted() || !menuItem.isAvailable()) {
                 throw new ApiException("Item is currently unavailable: " + menuItem.getName());
             }
             items.add(menuItem);

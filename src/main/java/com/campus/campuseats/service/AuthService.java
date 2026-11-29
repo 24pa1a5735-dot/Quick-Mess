@@ -9,6 +9,7 @@ import com.campus.campuseats.entity.Wallet;
 import com.campus.campuseats.exception.ApiException;
 import com.campus.campuseats.repository.UserRepository;
 import com.campus.campuseats.repository.WalletRepository;
+import com.campus.campuseats.repository.WalletTransactionRepository;
 import com.campus.campuseats.security.JwtUtil;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -30,17 +31,20 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final WalletRepository walletRepository;
+    private final WalletTransactionRepository walletTransactionRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
 
     public AuthService(UserRepository userRepository,
                        WalletRepository walletRepository,
+                       WalletTransactionRepository walletTransactionRepository,
                        PasswordEncoder passwordEncoder,
                        AuthenticationManager authenticationManager,
                        JwtUtil jwtUtil) {
         this.userRepository = userRepository;
         this.walletRepository = walletRepository;
+        this.walletTransactionRepository = walletTransactionRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtUtil = jwtUtil;
@@ -77,6 +81,20 @@ public class AuthService {
         User user = userRepository.findByEmail(userDetails.getUsername())
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "User not found"));
         return issueToken(user);
+    }
+
+    /** Demo login: authenticates and resets the demo student's wallet to ₹500. */
+    @Transactional
+    public AuthResponse demoLogin(LoginRequest req) {
+        AuthResponse res = login(req);
+        if ("student@campus.edu".equalsIgnoreCase(res.email())) {
+            walletRepository.findByUserId(res.userId()).ifPresent(wallet -> {
+                wallet.setBalance(new BigDecimal("500.00"));
+                walletRepository.save(wallet);
+                walletTransactionRepository.deleteByWalletId(wallet.getId());
+            });
+        }
+        return res;
     }
 
     private AuthResponse issueToken(User user) {

@@ -125,10 +125,95 @@
         <div id="topupPanel" class="topup-panel hidden">
           <div class="topup-row">
             <input id="topupAmount" type="number" min="1" placeholder="Amount in ₹">
-            <input id="topupUpi" type="text" placeholder="UPI ID (e.g. student@okhdfc)">
-            <button class="btn btn-primary" type="button" onclick="topup()">Add money (Mock UPI)</button>
+            <button class="btn btn-primary" type="button" onclick="openCustomTopupPayment()">Proceed to payment</button>
           </div>
-          <p class="muted small" style="margin:6px 0 0">Mock UPI top-up for demo — no real payment is processed.</p>
+          <p class="muted small" style="margin:6px 0 0">Opens the payment section below to complete your wallet top-up.</p>
+        </div>
+      </div>
+
+      <!-- In-page Payment Section (for Wallet Top-up & Order Checkout) -->
+      <div id="paymentSection" class="card payment-section hidden" role="region" aria-labelledby="paymentTitle">
+        <div class="payment-head">
+          <div>
+            <span class="eyebrow" style="margin-bottom:4px">Secure Demo Payment</span>
+            <h3 id="paymentTitle">Complete Payment</h3>
+          </div>
+          <button class="btn btn-ghost btn-small" type="button" onclick="closePaymentSection()">Cancel</button>
+        </div>
+
+        <div id="paymentSummary" class="payment-summary"></div>
+
+        <div class="payment-methods" id="paymentMethodTabs" role="tablist">
+          <button class="pay-method-btn active" type="button" data-method="WALLET" id="payTabWallet" onclick="selectPaymentMethod('WALLET')">
+            <span>QuickMess Wallet</span>
+            <small id="payWalletBalHint" class="muted"></small>
+          </button>
+          <button class="pay-method-btn" type="button" data-method="UPI" id="payTabUpi" onclick="selectPaymentMethod('UPI')">
+            <span>UPI</span>
+            <small class="muted">GPay · PhonePe · Paytm</small>
+          </button>
+          <button class="pay-method-btn" type="button" data-method="CARD" id="payTabCard" onclick="selectPaymentMethod('CARD')">
+            <span>Card</span>
+            <small class="muted">Debit / Credit</small>
+          </button>
+          <button class="pay-method-btn" type="button" data-method="NETBANKING" id="payTabNet" onclick="selectPaymentMethod('NETBANKING')">
+            <span>Net Banking</span>
+            <small class="muted">All major banks</small>
+          </button>
+        </div>
+
+        <div id="payFormWallet" class="pay-form hidden">
+          <p class="small muted" id="payWalletNote">Amount will be deducted from your QuickMess wallet balance.</p>
+        </div>
+
+        <div id="payFormUpi" class="pay-form hidden">
+          <div class="field">
+            <label for="payUpiId">UPI ID</label>
+            <input id="payUpiId" type="text" placeholder="student@okhdfc" value="student@okhdfc">
+          </div>
+          <div class="upi-apps">
+            <button class="btn btn-ghost btn-small" type="button" onclick="$('payUpiId').value='student@okicici'">GPay</button>
+            <button class="btn btn-ghost btn-small" type="button" onclick="$('payUpiId').value='student@ybl'">PhonePe</button>
+            <button class="btn btn-ghost btn-small" type="button" onclick="$('payUpiId').value='student@paytm'">Paytm</button>
+          </div>
+        </div>
+
+        <div id="payFormCard" class="pay-form hidden">
+          <div class="form-grid">
+            <div class="field">
+              <label for="payCardNum">Card number</label>
+              <input id="payCardNum" type="text" maxlength="19" placeholder="4242 4242 4242 4242" value="4242 4242 4242 4242">
+            </div>
+            <div class="field">
+              <label for="payCardName">Name on card</label>
+              <input id="payCardName" type="text" placeholder="Asha Student" value="Asha Student">
+            </div>
+            <div class="field">
+              <label for="payCardExp">Expiry</label>
+              <input id="payCardExp" type="text" maxlength="5" placeholder="12/28" value="12/28">
+            </div>
+            <div class="field">
+              <label for="payCardCvv">CVV</label>
+              <input id="payCardCvv" type="password" maxlength="4" placeholder="123" value="123">
+            </div>
+          </div>
+        </div>
+
+        <div id="payFormNet" class="pay-form hidden">
+          <div class="field">
+            <label for="payBankSelect">Select bank</label>
+            <select id="payBankSelect">
+              <option value="SBI">State Bank of India (SBI)</option>
+              <option value="HDFC">HDFC Bank</option>
+              <option value="ICICI">ICICI Bank</option>
+              <option value="AXIS">Axis Bank</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="payment-actions">
+          <button id="confirmPaymentBtn" class="btn btn-primary btn-block btn-lg" type="button" onclick="confirmPayment()">Pay now</button>
+          <p class="muted small" style="text-align:center;margin-top:8px">Demo payment section — no real money is charged.</p>
         </div>
       </div>
 
@@ -284,6 +369,10 @@
           <div class="field">
             <label for="newDishPrep">Prep time (mins)</label>
             <input id="newDishPrep" type="number" min="0" placeholder="10">
+          </div>
+          <div class="field">
+            <label for="newDishImage">Image URL (optional)</label>
+            <input id="newDishImage" type="url" placeholder="Auto-matched if left blank">
           </div>
         </div>
         <button class="btn btn-primary" type="button" onclick="addDish()">Add dish to menu</button>

@@ -17,7 +17,8 @@ public class MenuDto {
             String description,
             @NotNull @DecimalMin(value = "0.0", inclusive = false, message = "Price must be positive") BigDecimal price,
             @NotNull Category category,
-            @Min(0) int prepTimeMinutes) {
+            @Min(0) int prepTimeMinutes,
+            String imageUrl) {
     }
 
     public record MenuItemResponse(
@@ -29,7 +30,8 @@ public class MenuDto {
             BigDecimal price,
             Category category,
             boolean available,
-            int prepTimeMinutes) {
+            int prepTimeMinutes,
+            String imageUrl) {
     }
 
     /** Body for PATCH /api/menu/{id}/availability */

@@ -35,11 +35,11 @@ public class CanteenService {
                 .toList();
     }
 
-    /** Full menu of one canteen (available and sold-out items included). */
+    /** Full menu of one canteen (available and sold-out items included, excluding deleted). */
     @Transactional(readOnly = true)
     public List<MenuItemResponse> listMenu(Long canteenId) {
         requireCanteen(canteenId);
-        return menuItemRepository.findByCanteenId(canteenId).stream()
+        return menuItemRepository.findByCanteenIdAndDeletedFalse(canteenId).stream()
                 .map(this::toMenuDto)
                 .toList();
     }
@@ -55,6 +55,7 @@ public class CanteenService {
         item.setPrice(req.price());
         item.setCategory(req.category());
         item.setPrepTimeMinutes(req.prepTimeMinutes());
+        item.setImageUrl(req.imageUrl() != null && !req.imageUrl().isBlank() ? req.imageUrl().trim() : null);
         item.setAvailable(true);
         return toMenuDto(menuItemRepository.save(item));
     }
@@ -66,6 +67,16 @@ public class CanteenService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Menu item not found"));
         item.setAvailable(req.available());
         return toMenuDto(menuItemRepository.save(item));
+    }
+
+    /** Staff: remove a dish from the active menu (soft delete to preserve order history). */
+    @Transactional
+    public void deleteMenuItem(Long menuItemId) {
+        MenuItem item = menuItemRepository.findById(menuItemId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Menu item not found"));
+        item.setDeleted(true);
+        item.setAvailable(false);
+        menuItemRepository.save(item);
     }
 
     private Canteen requireCanteen(Long canteenId) {
@@ -83,6 +94,6 @@ public class CanteenService {
     private MenuItemResponse toMenuDto(MenuItem m) {
         return new MenuItemResponse(m.getId(), m.getCanteen().getId(), m.getCanteen().getName(),
                 m.getName(), m.getDescription(), m.getPrice(), m.getCategory(),
-                m.isAvailable(), m.getPrepTimeMinutes());
+                m.isAvailable(), m.getPrepTimeMinutes(), m.getImageUrl());
     }
 }

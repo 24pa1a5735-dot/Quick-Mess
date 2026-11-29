@@ -57,9 +57,10 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/h2-console/**").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                // Only canteen staff can add dishes or toggle availability
+                // Only canteen staff can add, update, or remove dishes
                 .requestMatchers(HttpMethod.POST, "/api/menu").hasRole("CANTEEN_STAFF")
                 .requestMatchers(HttpMethod.PATCH, "/api/menu/**").hasRole("CANTEEN_STAFF")
+                .requestMatchers(HttpMethod.DELETE, "/api/menu/**").hasRole("CANTEEN_STAFF")
                 // Only canteen staff can list today's orders and change their status
                 .requestMatchers(HttpMethod.GET, "/api/orders/canteen").hasRole("CANTEEN_STAFF")
                 .requestMatchers(HttpMethod.PATCH, "/api/orders/*/status").hasRole("CANTEEN_STAFF")
