@@ -228,6 +228,17 @@ function showScreen(name) {
 }
 
 /* ---------- auth ---------- */
+function togglePassword(inputId, btn) {
+  const input = $(inputId);
+  if (!input) return;
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  btn.innerHTML = show
+    ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+}
+
 function showAuthTab(tab) {
   $('tabLogin').classList.toggle('active', tab === 'login');
   $('tabRegister').classList.toggle('active', tab === 'register');
@@ -360,10 +371,14 @@ function showStudentTab(tab) {
   $('stuTabMenu').classList.toggle('active', tab === 'menu');
   $('stuTabOrders').classList.toggle('active', tab === 'orders');
   $('stuTabPasses').classList.toggle('active', tab === 'passes');
+  $('stuTabProfile').classList.toggle('active', tab === 'profile');
 
   $('stuPanelMenu').classList.toggle('hidden', tab !== 'menu');
   $('stuPanelOrders').classList.toggle('hidden', tab !== 'orders');
   $('stuPanelPasses').classList.toggle('hidden', tab !== 'passes');
+  $('stuPanelProfile').classList.toggle('hidden', tab !== 'profile');
+
+  if (tab === 'profile') renderProfileStats();
 }
 
 /* ---------- student: menu + cart ---------- */
@@ -374,7 +389,7 @@ async function loadStudent() {
     sel.innerHTML = canteens
       .map(c => `<option value="${c.id}">${esc(c.name)} — ${esc(c.location)}</option>`)
       .join('');
-    await Promise.all([loadWallet(), loadMenu(), loadMyOrders(), loadPlans()]);
+    await Promise.all([loadWallet(), loadMenu(), loadMyOrders(), loadPlans(), loadProfile()]);
   } catch (err) {
     if (!err.isStale) toast(err.message, 'error');
   }
@@ -856,6 +871,65 @@ async function buyPlan(planId) {
   } catch (err) {
     if (!err.isStale) toast(err.message, 'error');
   }
+}
+
+/* ---------- student: profile ---------- */
+function getInitials(name) {
+  return (name || 'S').trim().split(/\s+/).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+}
+
+function renderProfileStats() {
+  $('profileStatWallet').textContent = inr(walletBalance);
+  $('profileStatOrders').textContent = myOrders.length;
+  const active = (mySubs || []).find(s => s.active);
+  $('profileStatPass').textContent = active ? `${active.mealsRemaining} left` : 'None';
+}
+
+function applyProfileToUI(p) {
+  $('profileAvatar').textContent = getInitials(p.name);
+  $('profileDisplayName').textContent = p.name || 'Student';
+  $('profileDisplayMeta').textContent = [p.email, p.phone, p.hostel].filter(Boolean).join(' · ');
+  $('profileRoleBadge').textContent = p.role || 'STUDENT';
+  $('profName').value = p.name || '';
+  $('profEmail').value = p.email || '';
+  $('profPhone').value = p.phone || '';
+  $('profHostel').value = p.hostel || '';
+  $('profAddress').value = p.address || '';
+  renderProfileStats();
+}
+
+async function loadProfile() {
+  const p = await api('/profile');
+  applyProfileToUI(p);
+}
+
+async function saveProfile(e) {
+  e.preventDefault();
+  const btn = $('saveProfileBtn');
+  btn.disabled = true;
+  try {
+    const p = await api('/profile', {
+      method: 'PUT',
+      body: JSON.stringify({
+        name: $('profName').value.trim(),
+        phone: $('profPhone').value.trim(),
+        hostel: $('profHostel').value,
+        address: $('profAddress').value.trim()
+      })
+    });
+    if (user) {
+      user.name = p.name;
+      sessionStorage.setItem('ce_user', JSON.stringify(user));
+      $('userChip').textContent = user.name + ' · Student';
+    }
+    applyProfileToUI(p);
+    toast('Profile updated!', 'ok');
+  } catch (err) {
+    if (!err.isStale) toast(err.message, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+  return false;
 }
 
 /* ---------- staff ---------- */

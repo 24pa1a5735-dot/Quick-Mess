@@ -37,6 +37,10 @@ public class User {
 
     private String phone;
 
+    private String hostel;
+
+    private String address;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Role role = Role.STUDENT;

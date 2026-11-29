@@ -51,17 +51,15 @@ public class DataSeeder implements CommandLineRunner {
             return; // already seeded (MySQL profile)
         }
 
-        // ---- 1 canteen ----
-        Canteen main = new Canteen();
-        main.setName("Main Canteen");
-        main.setLocation("Near CSE Block, Ground Floor");
-        main.setOpeningTime(LocalTime.of(8, 0));
-        main.setClosingTime(LocalTime.of(20, 0));
-        main.setActive(true);
-        main = canteenRepository.save(main);
+        // ---- 4 canteens ----
+        Canteen main = createCanteen("Main Canteen", "Near CSE Block, Ground Floor", 8, 20);
+        Canteen boys = createCanteen("Boys Canteen", "Boys Hostel Block, Ground Floor", 8, 21);
+        Canteen girls = createCanteen("Girls Canteen", "Girls Hostel Block, Ground Floor", 8, 21);
+        Canteen mess = createCanteen("Mess Canteen", "Central Square Block", 7, 21);
 
-        // ---- 8 menu items ----
+        // ---- menu items across canteens ----
         List<MenuItem> menu = List.of(
+                // Main Canteen
                 item(main, "Veg Biryani", "Fragrant basmati rice, veggies, raita", "120", Category.VEG, 15),
                 item(main, "Chicken Biryani", "Hyderabadi style, mirchi ka salan", "150", Category.NON_VEG, 20),
                 item(main, "Masala Dosa", "Crispy dosa, potato masala, chutney", "50", Category.VEG, 10),
@@ -69,7 +67,22 @@ public class DataSeeder implements CommandLineRunner {
                 item(main, "Veg Manchuria", "Crispy veg balls in Manchurian sauce", "80", Category.SNACKS, 10),
                 item(main, "Samosa (2 pc)", "Potato-peas filling, mint chutney", "30", Category.SNACKS, 5),
                 item(main, "Filter Coffee", "South Indian strong filter coffee", "20", Category.BEVERAGES, 3),
-                item(main, "Lunch Combo", "Rice + dal + curry + curd + papad", "99", Category.COMBO, 15));
+                item(main, "Lunch Combo", "Rice + dal + curry + curd + papad", "99", Category.COMBO, 15),
+                // Boys Canteen
+                item(boys, "Paneer Roll", "Grilled paneer wrap with mint mayo", "75", Category.VEG, 8),
+                item(boys, "Chicken Burger", "Crispy chicken patty, cheese, fries", "110", Category.NON_VEG, 12),
+                item(boys, "Masala Maggi", "Hot street-style spiced noodles", "40", Category.SNACKS, 6),
+                item(boys, "Cold Coffee", "Chilled blended coffee with ice cream", "55", Category.BEVERAGES, 4),
+                // Girls Canteen
+                item(girls, "Veg Sandwich", "Grilled cheese & veggie club sandwich", "60", Category.VEG, 8),
+                item(girls, "Penne Pasta", "Creamy white sauce pasta with herbs", "95", Category.VEG, 12),
+                item(girls, "Steamed Momos", "6 pcs veg momos with spicy chutney", "65", Category.SNACKS, 10),
+                item(girls, "Mango Juice", "Fresh chilled mango juice", "40", Category.BEVERAGES, 3),
+                // Mess Canteen (Central Square Block)
+                item(mess, "Full South Thali", "Rice, sambar, rasam, 2 curries, curd, sweet", "90", Category.COMBO, 10),
+                item(mess, "Aloo Paratha (2 pc)", "Stuffed paratha with curd & pickle", "60", Category.VEG, 10),
+                item(mess, "Idli Vada Combo", "3 soft idlis + 1 crispy vada + sambar", "45", Category.VEG, 6),
+                item(mess, "Masala Chai", "Hot ginger cardamom tea", "15", Category.BEVERAGES, 3));
         menuItemRepository.saveAll(menu);
 
         // ---- 2 subscription plans ----
@@ -89,9 +102,19 @@ public class DataSeeder implements CommandLineRunner {
 
         // ---- demo users (all passwords: "password123") ----
         createUser("Asha Student", "student@campus.edu", "9876543210", Role.STUDENT,
-                new BigDecimal("500"));
-        createUser("Ravi Staff", "staff@campus.edu", "9876543211", Role.CANTEEN_STAFF, null);
-        createUser("Admin", "admin@campus.edu", "9876543212", Role.ADMIN, null);
+                new BigDecimal("500"), "Girls Hostel - Block B", "Room 204, Girls Hostel Block B, Campus");
+        createUser("Ravi Staff", "staff@campus.edu", "9876543211", Role.CANTEEN_STAFF, null, null, null);
+        createUser("Admin", "admin@campus.edu", "9876543212", Role.ADMIN, null, null, null);
+    }
+
+    private Canteen createCanteen(String name, String location, int openHour, int closeHour) {
+        Canteen c = new Canteen();
+        c.setName(name);
+        c.setLocation(location);
+        c.setOpeningTime(LocalTime.of(openHour, 0));
+        c.setClosingTime(LocalTime.of(closeHour, 0));
+        c.setActive(true);
+        return canteenRepository.save(c);
     }
 
     private MenuItem item(Canteen canteen, String name, String description,
@@ -108,12 +131,15 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     /** Creates a user and, if a balance is given, a wallet pre-loaded with it. */
-    private void createUser(String name, String email, String phone, Role role, BigDecimal walletBalance) {
+    private void createUser(String name, String email, String phone, Role role,
+                            BigDecimal walletBalance, String hostel, String address) {
         User user = new User();
         user.setName(name);
         user.setEmail(email);
         user.setPassword(passwordEncoder.encode("password123"));
         user.setPhone(phone);
+        user.setHostel(hostel);
+        user.setAddress(address);
         user.setRole(role);
         user = userRepository.save(user);
 

@@ -48,7 +48,12 @@
             </div>
             <div class="field">
               <label for="loginPassword">Password</label>
-              <input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+              <div class="password-wrap">
+                <input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+                <button class="eye-btn" type="button" aria-label="Show password" onclick="togglePassword('loginPassword', this)">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
             </div>
             <button id="loginSubmitBtn" class="btn btn-primary btn-block" type="submit">Sign in</button>
           </form>
@@ -68,7 +73,12 @@
             </div>
             <div class="field">
               <label for="regPassword">Password</label>
-              <input id="regPassword" type="password" placeholder="At least 6 characters" minlength="6" autocomplete="new-password" required>
+              <div class="password-wrap">
+                <input id="regPassword" type="password" placeholder="At least 6 characters" minlength="6" autocomplete="new-password" required>
+                <button class="eye-btn" type="button" aria-label="Show password" onclick="togglePassword('regPassword', this)">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
             </div>
             <div class="field">
               <label for="regRole">Account role</label>
@@ -172,9 +182,18 @@
             <input id="payUpiId" type="text" placeholder="student@okhdfc" value="student@okhdfc">
           </div>
           <div class="upi-apps">
-            <button class="btn btn-ghost btn-small" type="button" onclick="$('payUpiId').value='student@okicici'">GPay</button>
-            <button class="btn btn-ghost btn-small" type="button" onclick="$('payUpiId').value='student@ybl'">PhonePe</button>
-            <button class="btn btn-ghost btn-small" type="button" onclick="$('payUpiId').value='student@paytm'">Paytm</button>
+            <button class="btn btn-ghost btn-small upi-app-btn" type="button" onclick="$('payUpiId').value='student@okicici'">
+              <svg class="upi-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#fff" stroke="#E5E0D8"/><path d="M17.5 12.2c0-.4 0-.8-.1-1.2H12v2.3h3.1c-.1.7-.5 1.3-1.1 1.7v1.4h1.8c1.1-1 1.7-2.4 1.7-4.2z" fill="#4285F4"/><path d="M12 18c1.5 0 2.8-.5 3.8-1.4l-1.8-1.4c-.5.3-1.2.6-2 .6-1.5 0-2.8-1-3.3-2.4H6.8v1.5C7.8 16.8 9.8 18 12 18z" fill="#34A853"/><path d="M8.7 13.4c-.1-.4-.2-.9-.2-1.4s.1-1 .2-1.4V9.1H6.8C6.3 10 6 11 6 12s.3 2 .8 2.9l1.9-1.5z" fill="#FBBC05"/><path d="M12 8.2c.8 0 1.6.3 2.2.9l1.6-1.6C14.8 6.5 13.5 6 12 6 9.8 6 7.8 7.2 6.8 9.1l1.9 1.5c.5-1.4 1.8-2.4 3.3-2.4z" fill="#EA4335"/></svg>
+              <span>GPay</span>
+            </button>
+            <button class="btn btn-ghost btn-small upi-app-btn" type="button" onclick="$('payUpiId').value='student@ybl'">
+              <svg class="upi-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#5F259F"/><text x="12" y="16" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="800" fill="#fff">Pe</text></svg>
+              <span>PhonePe</span>
+            </button>
+            <button class="btn btn-ghost btn-small upi-app-btn" type="button" onclick="$('payUpiId').value='student@paytm'">
+              <svg class="upi-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#00BAF2"/><text x="12" y="15.5" text-anchor="middle" font-family="sans-serif" font-size="9.5" font-weight="800" fill="#fff">Pay</text></svg>
+              <span>Paytm</span>
+            </button>
           </div>
         </div>
 
@@ -220,12 +239,13 @@
       <div id="txList" class="card hidden"></div>
 
       <!-- Student Sub-navigation -->
-      <div class="subnav" role="tablist">
+      <div class="subnav subnav-4" role="tablist">
         <button id="stuTabMenu" class="subnav-btn active" type="button" onclick="showStudentTab('menu')">Order Food</button>
         <button id="stuTabOrders" class="subnav-btn" type="button" onclick="showStudentTab('orders')">
           My Orders <span id="activeOrdersBadge" class="pill-count hidden">0</span>
         </button>
         <button id="stuTabPasses" class="subnav-btn" type="button" onclick="showStudentTab('passes')">Meal Passes</button>
+        <button id="stuTabProfile" class="subnav-btn" type="button" onclick="showStudentTab('profile')">Profile</button>
       </div>
 
       <!-- Student Panel: Menu + Cart -->
@@ -313,6 +333,90 @@
         <div id="mySubs" class="subs-list"></div>
         <h3 class="sub-heading">Available Plans</h3>
         <div id="plansGrid" class="plans-grid"></div>
+      </div>
+
+      <!-- Student Panel: Profile (Swiggy/Zomato style) -->
+      <div id="stuPanelProfile" class="stu-panel hidden">
+        <div class="card profile-hero-card">
+          <div class="profile-hero">
+            <div id="profileAvatar" class="profile-avatar">AS</div>
+            <div class="profile-hero-info">
+              <h2 id="profileDisplayName">Student</h2>
+              <p id="profileDisplayMeta" class="muted small">student@campus.edu</p>
+            </div>
+            <span class="badge badge-VEG" id="profileRoleBadge">STUDENT</span>
+          </div>
+          <div class="profile-stats-row">
+            <div class="profile-stat-tile">
+              <div class="p-stat-val" id="profileStatWallet">₹0</div>
+              <div class="p-stat-lbl">Wallet Balance</div>
+            </div>
+            <div class="profile-stat-tile">
+              <div class="p-stat-val" id="profileStatOrders">0</div>
+              <div class="p-stat-lbl">Total Orders</div>
+            </div>
+            <div class="profile-stat-tile">
+              <div class="p-stat-val" id="profileStatPass">None</div>
+              <div class="p-stat-lbl">Active Pass</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Personal &amp; Campus Details</h3>
+          <p class="muted small" style="margin-bottom:14px">Manage your phone number, hostel, and campus delivery address</p>
+          <form id="profileForm" onsubmit="return saveProfile(event)">
+            <div class="form-grid">
+              <div class="field">
+                <label for="profName">Full name</label>
+                <input id="profName" type="text" placeholder="Your full name" required>
+              </div>
+              <div class="field">
+                <label for="profEmail">Campus email</label>
+                <input id="profEmail" type="email" disabled>
+              </div>
+              <div class="field">
+                <label for="profPhone">Phone number</label>
+                <input id="profPhone" type="tel" placeholder="9876543210">
+              </div>
+              <div class="field">
+                <label for="profHostel">Hostel / Block</label>
+                <select id="profHostel">
+                  <option value="">Select hostel / residence</option>
+                  <option value="Boys Hostel - Block A">Boys Hostel - Block A</option>
+                  <option value="Boys Hostel - Block B">Boys Hostel - Block B</option>
+                  <option value="Girls Hostel - Block A">Girls Hostel - Block A</option>
+                  <option value="Girls Hostel - Block B">Girls Hostel - Block B</option>
+                  <option value="Central Square Residence">Central Square Residence</option>
+                  <option value="Day Scholar">Day Scholar</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="profAddress">Room / Campus Address</label>
+              <input id="profAddress" type="text" placeholder="e.g. Room 204, Girls Hostel Block B, Campus">
+            </div>
+            <button id="saveProfileBtn" class="btn btn-primary" type="submit">Save Profile</button>
+          </form>
+        </div>
+
+        <div class="card profile-links-card">
+          <h3>Quick Actions</h3>
+          <div class="profile-quick-links">
+            <button class="profile-link-row" type="button" onclick="showStudentTab('orders')">
+              <span><b>My Orders</b><br><small class="muted">Track active tokens &amp; past orders</small></span>
+              <span>→</span>
+            </button>
+            <button class="profile-link-row" type="button" onclick="showStudentTab('passes')">
+              <span><b>Meal Passes</b><br><small class="muted">View active passes &amp; plans</small></span>
+              <span>→</span>
+            </button>
+            <button class="profile-link-row danger" type="button" onclick="logout()">
+              <span><b>Log out</b><br><small class="muted">Sign out of your student account</small></span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
       </div>
     </section>
 
