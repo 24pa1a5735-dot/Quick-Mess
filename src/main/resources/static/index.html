@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuickMess — Smart Canteen Pre-Ordering</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">QM</span>
+        <span class="brand-text">QuickMess</span>
+      </div>
+      <div class="top-right">
+        <span id="userChip" class="user-chip hidden"></span>
+        <button id="logoutBtn" class="btn btn-ghost btn-small hidden" type="button" onclick="logout()">Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- ============ 1. LOGIN / REGISTER ============ -->
+    <section id="screen-auth" class="screen">
+      <div class="auth-wrap">
+        <div class="auth-card">
+          <div class="auth-hero">
+            <span class="eyebrow">Campus Canteen Pre-Order</span>
+            <h1>Skip the lunch queue.</h1>
+            <p class="muted">Order ahead from your campus canteen, pay with your wallet or meal pass, and pick up with a token number.</p>
+          </div>
+
+          <div class="tabs" role="tablist">
+            <button id="tabLogin" class="tab active" type="button" role="tab" onclick="showAuthTab('login')">Sign in</button>
+            <button id="tabRegister" class="tab" type="button" role="tab" onclick="showAuthTab('register')">Create account</button>
+          </div>
+
+          <form id="loginForm" onsubmit="return doLogin(event)">
+            <div class="field">
+              <label for="loginEmail">Campus email</label>
+              <input id="loginEmail" type="email" placeholder="you@campus.edu" autocomplete="email" required>
+            </div>
+            <div class="field">
+              <label for="loginPassword">Password</label>
+              <input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" required>
+            </div>
+            <button id="loginSubmitBtn" class="btn btn-primary btn-block" type="submit">Sign in</button>
+          </form>
+
+          <form id="registerForm" class="hidden" onsubmit="return doRegister(event)">
+            <div class="field">
+              <label for="regName">Full name</label>
+              <input id="regName" type="text" placeholder="Uday" autocomplete="name" required>
+            </div>
+            <div class="field">
+              <label for="regEmail">Campus email</label>
+              <input id="regEmail" type="email" placeholder="uday@campus.edu" autocomplete="email" required>
+            </div>
+            <div class="field">
+              <label for="regPhone">Phone number (optional)</label>
+              <input id="regPhone" type="tel" placeholder="9876543210" autocomplete="tel">
+            </div>
+            <div class="field">
+              <label for="regPassword">Password</label>
+              <input id="regPassword" type="password" placeholder="At least 6 characters" minlength="6" autocomplete="new-password" required>
+            </div>
+            <div class="field">
+              <label for="regRole">Account role</label>
+              <select id="regRole">
+                <option value="STUDENT" selected>Student</option>
+                <option value="CANTEEN_STAFF">Canteen Staff</option>
+                <option value="ADMIN">Admin</option>
+              </select>
+            </div>
+            <button id="registerSubmitBtn" class="btn btn-primary btn-block" type="submit">Create account</button>
+          </form>
+
+          <div class="demo-box">
+            <div class="demo-head">
+              <span class="demo-title">Quick demo access</span>
+              <span class="muted small">One tap · password <code>password123</code></span>
+            </div>
+            <div class="demo-grid">
+              <button class="btn btn-demo" type="button" onclick="demoLogin('student@campus.edu')">
+                <span class="demo-role">Student</span>
+                <span class="demo-sub">₹500 wallet</span>
+              </button>
+              <button class="btn btn-demo" type="button" onclick="demoLogin('staff@campus.edu')">
+                <span class="demo-role">Canteen Staff</span>
+                <span class="demo-sub">Order queue</span>
+              </button>
+              <button class="btn btn-demo" type="button" onclick="demoLogin('admin@campus.edu')">
+                <span class="demo-role">Admin</span>
+                <span class="demo-sub">Daily stats</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 2. STUDENT VIEW ============ -->
+    <section id="screen-student" class="screen hidden">
+      <!-- Wallet Summary Card -->
+      <div class="wallet-card">
+        <div class="wallet-top">
+          <div>
+            <div class="wallet-label">Wallet balance</div>
+            <div id="walletBalance" class="wallet-amount">₹0</div>
+          </div>
+          <div class="wallet-quick-btns">
+            <button class="btn btn-soft btn-small" type="button" onclick="quickTopup(100)">+ ₹100</button>
+            <button class="btn btn-soft btn-small" type="button" onclick="quickTopup(200)">+ ₹200</button>
+            <button class="btn btn-ghost btn-small" type="button" onclick="toggleTopupPanel()">Custom top-up</button>
+            <button class="btn btn-ghost btn-small" type="button" onclick="toggleTx()">Transactions</button>
+          </div>
+        </div>
+
+        <div id="topupPanel" class="topup-panel hidden">
+          <div class="topup-row">
+            <input id="topupAmount" type="number" min="1" placeholder="Amount in ₹">
+            <input id="topupUpi" type="text" placeholder="UPI ID (e.g. student@okhdfc)">
+            <button class="btn btn-primary" type="button" onclick="topup()">Add money (Mock UPI)</button>
+          </div>
+          <p class="muted small" style="margin:6px 0 0">Mock UPI top-up for demo — no real payment is processed.</p>
+        </div>
+      </div>
+
+      <div id="txList" class="card hidden"></div>
+
+      <!-- Student Sub-navigation -->
+      <div class="subnav" role="tablist">
+        <button id="stuTabMenu" class="subnav-btn active" type="button" onclick="showStudentTab('menu')">Order Food</button>
+        <button id="stuTabOrders" class="subnav-btn" type="button" onclick="showStudentTab('orders')">
+          My Orders <span id="activeOrdersBadge" class="pill-count hidden">0</span>
+        </button>
+        <button id="stuTabPasses" class="subnav-btn" type="button" onclick="showStudentTab('passes')">Meal Passes</button>
+      </div>
+
+      <!-- Student Panel: Menu + Cart -->
+      <div id="stuPanelMenu" class="stu-panel">
+        <div id="latestOrderBanner" class="banner-card hidden"></div>
+
+        <div class="section-head">
+          <div>
+            <h2>Today's Menu</h2>
+            <p class="muted small">Freshly prepared at your selected canteen</p>
+          </div>
+          <select id="canteenSelect" aria-label="Select canteen" onchange="onCanteenChange()"></select>
+        </div>
+
+        <div class="filter-bar">
+          <div class="filter-pills" id="categoryFilters">
+            <button class="filter-pill active" type="button" onclick="setCategoryFilter('ALL')">All</button>
+            <button class="filter-pill" type="button" onclick="setCategoryFilter('VEG')">Veg</button>
+            <button class="filter-pill" type="button" onclick="setCategoryFilter('NON_VEG')">Non-Veg</button>
+            <button class="filter-pill" type="button" onclick="setCategoryFilter('SNACKS')">Snacks</button>
+            <button class="filter-pill" type="button" onclick="setCategoryFilter('BEVERAGES')">Beverages</button>
+            <button class="filter-pill" type="button" onclick="setCategoryFilter('COMBO')">Combos</button>
+          </div>
+          <input id="menuSearch" class="search-input" type="search" placeholder="Search dishes..." oninput="renderMenu()">
+        </div>
+
+        <div id="menuGrid" class="menu-grid"></div>
+
+        <!-- Cart Card -->
+        <div class="card cart-card" id="cartCard">
+          <div class="cart-head">
+            <h3>Your Order</h3>
+            <button id="clearCartBtn" class="btn btn-ghost btn-small hidden" type="button" onclick="clearCart()">Clear cart</button>
+          </div>
+          <div id="cartItems"><p class="muted">Your cart is empty. Tap "Add to cart" on any dish above.</p></div>
+          <div id="cartSummary" class="hidden">
+            <div class="summary-rows">
+              <div class="row"><span>Items subtotal</span><b id="cartTotal">₹0</b></div>
+              <div class="row"><span>Platform fee (10%)</span><b id="cartFee">₹0</b></div>
+              <div class="row total"><span>Total to pay</span><b id="cartGrand">₹0</b></div>
+            </div>
+            <div class="checkout-fields">
+              <div class="field">
+                <label for="pickupSlot">Pickup time slot</label>
+                <select id="pickupSlot">
+                  <option>08:30-09:00</option>
+                  <option>11:30-12:00</option>
+                  <option selected>12:30-13:00</option>
+                  <option>13:00-13:30</option>
+                  <option>13:30-14:00</option>
+                  <option>16:00-16:30</option>
+                  <option>18:00-18:30</option>
+                </select>
+              </div>
+              <label class="checkbox-row">
+                <input type="checkbox" id="useMealCredit">
+                <span>Pay with 1 meal credit from my active pass</span>
+              </label>
+            </div>
+            <button id="placeOrderBtn" class="btn btn-primary btn-block btn-lg" type="button" onclick="placeOrder()">Place Order</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Student Panel: My Orders -->
+      <div id="stuPanelOrders" class="stu-panel hidden">
+        <div class="section-head">
+          <div>
+            <h2>My Orders</h2>
+            <p class="muted small">Show your token number at the counter when status is Ready</p>
+          </div>
+          <button class="btn btn-ghost btn-small" type="button" onclick="loadMyOrders()">Refresh status</button>
+        </div>
+        <div id="myOrders" class="orders-list"></div>
+      </div>
+
+      <!-- Student Panel: Meal Passes -->
+      <div id="stuPanelPasses" class="stu-panel hidden">
+        <div class="section-head">
+          <div>
+            <h2>Meal Passes</h2>
+            <p class="muted small">Save on daily campus meals with prepaid passes</p>
+          </div>
+        </div>
+        <div id="mySubs" class="subs-list"></div>
+        <h3 class="sub-heading">Available Plans</h3>
+        <div id="plansGrid" class="plans-grid"></div>
+      </div>
+    </section>
+
+    <!-- ============ 3. STAFF VIEW ============ -->
+    <section id="screen-staff" class="screen hidden">
+      <div class="section-head">
+        <div>
+          <h2>Today's Order Queue</h2>
+          <p class="muted small">Update order progress as food is prepared and picked up</p>
+        </div>
+        <button class="btn btn-ghost btn-small" type="button" onclick="loadStaff()">Refresh queue</button>
+      </div>
+
+      <div class="filter-pills" id="staffStatusFilters">
+        <button class="filter-pill active" type="button" onclick="setStaffFilter('ALL')">All</button>
+        <button class="filter-pill" type="button" onclick="setStaffFilter('PLACED')">Placed</button>
+        <button class="filter-pill" type="button" onclick="setStaffFilter('PREPARING')">Preparing</button>
+        <button class="filter-pill" type="button" onclick="setStaffFilter('READY')">Ready</button>
+        <button class="filter-pill" type="button" onclick="setStaffFilter('PICKED_UP')">Picked up</button>
+      </div>
+
+      <div id="staffOrders" class="orders-list"></div>
+
+      <div class="divider"></div>
+
+      <div class="section-head">
+        <div>
+          <h2>Menu Management</h2>
+          <p class="muted small">Add dishes or toggle availability for today</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Add a new dish</h3>
+        <div class="form-grid">
+          <div class="field">
+            <label for="newDishName">Dish name</label>
+            <input id="newDishName" type="text" placeholder="e.g. Paneer Roll">
+          </div>
+          <div class="field">
+            <label for="newDishPrice">Price (₹)</label>
+            <input id="newDishPrice" type="number" min="1" placeholder="60">
+          </div>
+          <div class="field">
+            <label for="newDishCategory">Category</label>
+            <select id="newDishCategory">
+              <option value="VEG">Veg</option>
+              <option value="NON_VEG">Non-Veg</option>
+              <option value="SNACKS">Snacks</option>
+              <option value="BEVERAGES">Beverages</option>
+              <option value="COMBO">Combo</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="newDishPrep">Prep time (mins)</label>
+            <input id="newDishPrep" type="number" min="0" placeholder="10">
+          </div>
+        </div>
+        <button class="btn btn-primary" type="button" onclick="addDish()">Add dish to menu</button>
+      </div>
+
+      <div id="staffMenu" class="menu-grid"></div>
+    </section>
+
+    <!-- ============ 4. ADMIN VIEW ============ -->
+    <section id="screen-admin" class="screen hidden">
+      <div class="section-head">
+        <div>
+          <h2>Today's Dashboard</h2>
+          <p class="muted small">Live canteen order volume, item breakdown, revenue, and 10% commission summary</p>
+        </div>
+        <button class="btn btn-ghost btn-small" type="button" onclick="loadAdmin()">Refresh stats</button>
+      </div>
+      <div id="adminStats" class="stats-grid"></div>
+      <div id="adminBreakdown" class="card"></div>
+      <div class="admin-two-col">
+        <div class="card">
+          <h3>Top-selling items today</h3>
+          <p class="muted small" style="margin-bottom:12px">Ranked by units sold across today's orders</p>
+          <div id="topItems" class="top-items-list"></div>
+        </div>
+        <div id="adminCanteenInfo" class="card"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer muted small">
+    QuickMess · College Canteen Pre-Ordering · Wallet top-up is a mock demo (no real money moves)
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>
